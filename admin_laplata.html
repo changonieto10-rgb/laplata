@@ -170,23 +170,44 @@
   <div class="seccion-titulo">Bebidas</div>
   <div id="lista-bebidas"></div>
 
+  <div class="seccion-titulo">Vinos</div>
+  <div id="lista-vinos"></div>
+
+  <div class="seccion-titulo">💰 Precios</div>
+  <div class="control-panel">
+    <div style="font-size:11px;color:#888;margin-bottom:12px;letter-spacing:1px;text-transform:uppercase;">Editá y guardá los precios</div>
+    <div style="display:flex;flex-direction:column;gap:8px;" id="lista-precios"></div>
+    <button onclick="guardarPrecios()" style="margin-top:16px;width:100%;padding:14px;background:var(--rojo);color:white;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;">💾 Guardar precios</button>
+  </div>
+
   <button class="btn-logout" onclick="logout()">Cerrar sesión</button>
 </div>
 
-<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-database-compat.js"></script>
 <script>
-const firebaseConfig = {
-  apiKey: "AIzaSyBVR-i_roFwBUEzBSLCoSZ1rqOFlKo7IOQ",
-  authDomain: "vizcachera-3c567.firebaseapp.com",
-  databaseURL: "https://vizcachera-3c567-default-rtdb.firebaseio.com",
-  projectId: "vizcachera-3c567",
-  storageBucket: "vizcachera-3c567.firebasestorage.app",
-  messagingSenderId: "292776466925",
-  appId: "1:292776466925:web:74f67fc97abd1280946fe4"
+var s1 = document.createElement('script');
+s1.src = 'https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js';
+s1.onload = function() {
+  var s2 = document.createElement('script');
+  s2.src = 'https://www.gstatic.com/firebasejs/10.7.0/firebase-database-compat.js';
+  s2.onload = function() {
+    firebase.initializeApp({
+      apiKey: "AIzaSyBVR-i_roFwBUEzBSLCoSZ1rqOFlKo7IOQ",
+      authDomain: "vizcachera-3c567.firebaseapp.com",
+      databaseURL: "https://vizcachera-3c567-default-rtdb.firebaseio.com",
+      projectId: "vizcachera-3c567",
+      storageBucket: "vizcachera-3c567.firebasestorage.app",
+      messagingSenderId: "292776466925",
+      appId: "1:292776466925:web:74f67fc97abd1280946fe4"
+    });
+    db = firebase.database();
+    if(document.getElementById('admin-panel').style.display === 'block') cargarPanel();
+  };
+  document.head.appendChild(s2);
 };
-firebase.initializeApp(firebaseConfig);
-const db = firebase.database();
+document.head.appendChild(s1);
+</script>
+<script>
+var db;
 
 const CLAVE = "chango1970";
 
@@ -218,10 +239,58 @@ const GRUPOS = {
     {id:'coca_zero', nombre:'Coca Zero'},
     {id:'agua', nombre:'Agua mineral'},
   ],
+  vinos: [
+    {id:'vino_malbec', nombre:'Aureum Terra Malbec'},
+    {id:'vino_dulce', nombre:'Aureum Terra Dulce Natural'},
+    {id:'vino_torrontes', nombre:'Aureum Terra Torrontés'},
+  ],
 };
 
 let stockActual = {};
 let configActual = {};
+
+const PRECIOS_LABELS = {
+  carne_tuc:'Empanada carne tucumana', carne_salt:'Empanada carne salteña',
+  pollo:'Empanada pollo', jamon_queso:'Empanada jamón y queso',
+  verdura:'Empanada verdura', queso_norteno:'Empanada queso norteño',
+  cebolla_queso:'Empanada cebolla y queso', humita:'Empanada humita',
+  locro:'Locro', past_batata:'Pastelito batata', past_membrillo:'Pastelito membrillo',
+  yasgua:'Yasgua', salsa_locro:'Salsa de locro',
+  coca:'Coca-Cola 1.5L', sprite:'Sprite 1.5L', coca_zero:'Coca Zero 1.5L', agua:'Agua mineral',
+  vino_malbec:'Vino Malbec', vino_dulce:'Vino Dulce Natural', vino_torrontes:'Vino Torrontés'
+};
+const PRECIOS_DEFAULT_LP = {
+  carne_tuc:3000, carne_salt:3000, pollo:3000, jamon_queso:3000,
+  verdura:3000, queso_norteno:3000, cebolla_queso:3000, humita:3000,
+  locro:20000, past_batata:2000, past_membrillo:2000,
+  yasgua:1000, salsa_locro:1000,
+  coca:4000, sprite:4000, coca_zero:4000, agua:2500,
+  vino_malbec:15000, vino_dulce:13000, vino_torrontes:13000
+};
+
+function cargarPrecios() {
+  db.ref('precios_laplata').once('value', snap => {
+    const precios = snap.val() || {};
+    const lista = document.getElementById('lista-precios');
+    lista.innerHTML = '';
+    Object.entries(PRECIOS_LABELS).forEach(([id, nombre]) => {
+      const val = precios[id] || PRECIOS_DEFAULT_LP[id] || '';
+      lista.innerHTML += '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #222;"><span style="font-size:14px;font-weight:600;flex:1;">' + nombre + '</span><div style="display:flex;align-items:center;gap:6px;"><span style="color:#888;">$</span><input type="text" inputmode="numeric" id="precio-' + id + '" value="' + val + '" style="width:90px;padding:8px;border:1.5px solid #444;border-radius:6px;background:#222;color:white;font-size:15px;font-weight:700;text-align:right;"></div></div>';
+    });
+  });
+}
+
+function guardarPrecios() {
+  const precios = {};
+  Object.keys(PRECIOS_LABELS).forEach(id => {
+    const input = document.getElementById('precio-'+id);
+    if(input && input.value) {
+      const val = parseInt(input.value.replace(/[.,]/g,''));
+      if(!isNaN(val)) precios[id] = val;
+    }
+  });
+  db.ref('precios_laplata').set(precios).then(() => mostrarGuardado());
+}
 
 function mostrarGuardado() {
   const g = document.getElementById('guardando');
@@ -245,7 +314,13 @@ function login() {
   if(clave === CLAVE) {
     document.getElementById('login-box').style.display = 'none';
     document.getElementById('admin-panel').style.display = 'block';
-    cargarPanel();
+    if(typeof db !== 'undefined' && db) {
+      cargarPanel();
+    } else {
+      var intv = setInterval(function(){
+        if(typeof db !== 'undefined' && db) { clearInterval(intv); cargarPanel(); }
+      }, 100);
+    }
   } else {
     document.getElementById('error-msg').textContent = 'Clave incorrecta';
   }
@@ -258,6 +333,7 @@ function logout() {
 }
 
 function cargarPanel() {
+  cargarPrecios();
   db.ref('config_laplata').on('value', snap => {
     configActual = snap.val() || {};
     const envioActivo = configActual.envio_activo !== false;

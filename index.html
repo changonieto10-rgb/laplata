@@ -1643,7 +1643,7 @@ function connectStock() {
 
     db.ref('stock_laplata').on('value',function(snap){
       var stock=snap.val()||{};
-      var ids=['carne_tuc','carne_salt','pollo','jamon_queso','verdura','queso_norteno','cebolla_queso','humita','locro','past_batata','past_membrillo','yasgua','salsa_locro','coca','sprite','coca_zero','agua','vino_malbec','vino_dulce','vino_torrontes'];
+      var ids=['carne_tuc','carne_salt','pollo','jamon_queso','verdura','queso_norteno','cebolla_queso','humita','locro','tostadas','tamales','humita_chala','past_batata','past_membrillo','yasgua','salsa_locro','coca','sprite','coca_zero','agua','vino_malbec','vino_dulce','vino_torrontes'];
       ids.forEach(function(id){ aplicarStockItem(id, stock[id]!==false); });
       setTimeout(function(){ ids.forEach(function(id){ aplicarStockItem(id, stock[id]!==false); }); }, 1000);
     });

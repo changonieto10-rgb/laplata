@@ -211,6 +211,7 @@ var db;
 
 const CLAVE = "chango1970";
 
+
 const GRUPOS = {
   empanadas: [
     {id:'carne_tuc', nombre:'Carne tucumana'},
@@ -224,6 +225,9 @@ const GRUPOS = {
   ],
   platos: [
     {id:'locro', nombre:'Locro'},
+    {id:'tostadas', nombre:'Tostadas (extra)'},
+    {id:'tamales', nombre:'Tamales'},
+    {id:'humita_chala', nombre:'Humitas en chala'},
   ],
   salsas: [
     {id:'yasgua', nombre:'Yasgua'},
@@ -256,6 +260,7 @@ const PRECIOS_LABELS = {
   cebolla_queso:'Empanada cebolla y queso', humita:'Empanada humita',
   locro:'Locro', past_batata:'Pastelito batata', past_membrillo:'Pastelito membrillo',
   yasgua:'Yasgua', salsa_locro:'Salsa de locro',
+  tostadas:'Tostadas (extra)', tamales:'Tamales', humita_chala:'Humitas en chala',
   coca:'Coca-Cola 1.5L', sprite:'Sprite 1.5L', coca_zero:'Coca Zero 1.5L', agua:'Agua mineral',
   vino_malbec:'Vino Malbec', vino_dulce:'Vino Dulce Natural', vino_torrontes:'Vino Torrontés'
 };
@@ -264,6 +269,7 @@ const PRECIOS_DEFAULT_LP = {
   verdura:3000, queso_norteno:3000, cebolla_queso:3000, humita:3000,
   locro:20000, past_batata:2000, past_membrillo:2000,
   yasgua:1000, salsa_locro:1000,
+  tostadas:1000, tamales:20000, humita_chala:20000,
   coca:4000, sprite:4000, coca_zero:4000, agua:2500,
   vino_malbec:15000, vino_dulce:13000, vino_torrontes:13000
 };

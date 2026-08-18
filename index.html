@@ -635,7 +635,7 @@
         </div>
         <select id="horario-select" style="display:none;width:100%;padding:13px 15px;border:1.5px solid var(--rojo);border-radius:8px;font-family:Lato,sans-serif;font-size:16px;background:var(--blanco);color:var(--negro);outline:none;font-weight:600;appearance:none;background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23888' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E\");background-repeat:no-repeat;background-position:right 14px center;padding-right:40px;"></select>
         <input type="hidden" id="horario-texto" value="">
-        <div id="nota-tentativo" style="display:none;font-size:14px;color:#83221C;margin-top:8px;font-weight:700;">⏱ Horario tentativo · te avisamos cuando sale</div>
+        <div id="nota-tentativo" style="display:none;font-size:14px;color:#83221C;margin-top:8px;font-weight:700;">⏱ Vamos a hacer lo posible por respetar tu horario · te avisamos cuando sale</div>
       </div>
     </div>
 
@@ -1060,11 +1060,21 @@ function actualizarBtnEnvio() {
   const diaEl = document.getElementById('pedido-dia');
   const btnEnvio = document.getElementById('btn-envio');
   if(!btnEnvio) return;
-  if(diaEl && diaEl.value && esFechaPatria(diaEl.value)) {
-    // Bloquear envío solo si el horario elegido es de mediodía (antes de las 19:00)
+  if(diaEl && diaEl.value) {
+    // Bloquear envío si el horario elegido es de mediodía (antes de las 19:00) — todos los días, no solo feriados
     const horarioEl = document.getElementById('horario-texto');
     const horarioVal = horarioEl ? horarioEl.value : '';
-    const esMediodia = horarioVal && horarioVal !== 'Lo antes posible' && parseInt(horarioVal.split(':')[0]) < 19;
+    let esMediodia;
+    if(horarioVal === 'Lo antes posible') {
+      // "Lo antes posible" solo depende de la hora real de ahora si el pedido es para HOY.
+      // Si es para otro día, no tiene sentido bloquearlo por la hora actual.
+      const hoyAR = horaActualAR();
+      const hoyStr = hoyAR.getFullYear()+'-'+String(hoyAR.getMonth()+1).padStart(2,'0')+'-'+String(hoyAR.getDate()).padStart(2,'0');
+      const esParaHoy = diaEl.value === hoyStr;
+      esMediodia = esParaHoy && hoyAR.getHours() < 19;
+    } else {
+      esMediodia = horarioVal && parseInt(horarioVal.split(':')[0]) < 19;
+    }
     const sinHorario = !horarioVal;
     if(esMediodia || sinHorario) {
       btnEnvio.style.opacity = '0.35';
@@ -1100,24 +1110,10 @@ function generarHorariosGorina(intervalo) {
   const esHoy = fechaElegida === hoyStr;
   const horaPasadasLas15 = ahoraAR.getHours() >= 15;
 
-  // Filtro 30 min para envío hoy
-  let minHora = null, minMin = null;
-  if(esEnvio && esHoy) {
-    let totalMin = ahoraAR.getHours() * 60 + ahoraAR.getMinutes() + 30;
-    totalMin = Math.ceil(totalMin / 30) * 30;
-    minHora = Math.floor(totalMin / 60);
-    minMin = totalMin % 60;
-  }
-
   function agregarOpcion(hStr) {
     const op = document.createElement('option');
     op.value = hStr; op.textContent = hStr + ' hs';
     sel.appendChild(op);
-  }
-
-  function pasaFiltro(h, m) {
-    if(!esEnvio || minHora === null) return true;
-    return h > minHora || (h === minHora && m >= minMin);
   }
 
   // Mediodía en fechas patrias (11:30-14:30), solo retiro, solo si no pasaron las 15:00
@@ -1148,14 +1144,17 @@ function generarHorariosGorina(intervalo) {
     sel.appendChild(sepN);
   }
 
-  // Noche: 19:30 a 23:00
+  // Noche: 19:30 a 23:00 (retiro) o 19:30 a 22:45 (envío, respetando el cartel de reparto).
+  // Siempre se muestran todas las opciones, sin recortar segun la hora actual — si alguien
+  // elige algo muy ajustado, se resuelve por WhatsApp, no bloqueando la eleccion.
+  const horaFin = esEnvio ? {h:22, m:45} : {h:23, m:0};
   let h = 19, m = 30;
   while(true) {
     const hStr = String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
-    if(pasaFiltro(h, m)) agregarOpcion(hStr);
-    if(h === 23 && m === 0) break;
+    agregarOpcion(hStr);
+    if(h === horaFin.h && m === horaFin.m) break;
     m += intervaloMin; if(m >= 60) { m -= 60; h++; }
-    if(h > 23) break;
+    if(h > horaFin.h || (h === horaFin.h && m > horaFin.m)) { agregarOpcion(String(horaFin.h).padStart(2,'0')+':'+String(horaFin.m).padStart(2,'0')); break; }
   }
 }
 
@@ -1254,7 +1253,14 @@ function validarDia() {
   if(aviso) aviso.style.display='none';
   actualizarBtnEnvio();
   const sel=document.getElementById('horario-select');
-  if(sel&&sel.style.display!=='none') generarHorariosGorina(20);
+  if(sel&&sel.style.display!=='none') {
+    const esEnvioAhora = (typeof tipo !== 'undefined' && tipo === 'envio');
+    generarHorariosGorina(esEnvioAhora ? 30 : 20);
+    if(esEnvioAhora && sel.options.length>0) {
+      sel.selectedIndex=0;
+      document.getElementById('horario-texto').value=sel.value;
+    }
+  }
 }
 
 function setTipo(t) {
@@ -1278,15 +1284,22 @@ function setTipo(t) {
   var notaTentativo=document.getElementById('nota-tentativo');
   var sel=document.getElementById('horario-select');
   if(t==='envio') {
-    if(btn20) btn20.style.display='flex';
+    if(btn20) btn20.style.display='none';
     if(btnElegir) btnElegir.style.display='none';
     if(btnMediodia) btnMediodia.style.display='none';
-    if(horLibre) horLibre.style.display='flex';
-    if(sel) sel.style.display='none';
+    if(horLibre) horLibre.style.display='none';
+    if(sel) sel.style.display='block';
     if(notaTentativo) notaTentativo.style.display='block';
     document.getElementById('horario-texto').value='';
     if(horLibre) horLibre.value='';
-    if(typeof elegir20min==='function') elegir20min();
+    generarHorariosGorina(30);
+    if(sel) {
+      sel.onchange=function(){document.getElementById('horario-texto').value=this.value; actualizarBtnEnvio();};
+      if(sel.options.length>0) {
+        sel.selectedIndex=0;
+        document.getElementById('horario-texto').value=sel.value;
+      }
+    }
   } else {
     if(btn20) { btn20.style.display='flex'; btn20.style.borderColor='var(--gris-claro)'; btn20.style.color='var(--negro)'; }
     if(btnElegir) { btnElegir.style.display='flex'; btnElegir.style.borderColor='var(--gris-claro)'; btnElegir.style.color='var(--negro)'; }
@@ -1419,7 +1432,7 @@ function enviar() {
   msg+='📞 '+telefono+NL;
   msg+='📅 *'+diaTexto+'*'+NL;
   msg+='🕐 *'+horarioVal+'*'+NL;
-  if(tipo==='envio') msg+='🛵 *Sin hora fija — te avisamos por acá apenas sale*'+NL;
+  if(tipo==='envio') msg+='⏱ *Vamos a hacer lo posible por respetar tu horario · te avisamos cuando sale*'+NL;
   if(tipo==='envio'){
     msg+='📍 *Envío a domicilio*'+NL;
     msg+='   📌 Calle: '+g_calle+NL;

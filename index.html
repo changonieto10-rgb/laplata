@@ -1415,15 +1415,13 @@ function enviar() {
   const conCuantoFormateado=conCuanto?'$'+parseInt(conCuanto).toLocaleString('es-AR'):'';
 
   var NL='\n';
-  var msg='🥟 *NUEVO PEDIDO*'+NL;
   const hoyAR = horaActualAR();
   const hoyStr = hoyAR.getFullYear()+'-'+String(hoyAR.getMonth()+1).padStart(2,'0')+'-'+String(hoyAR.getDate()).padStart(2,'0');
-  if(diaVal===hoyStr) msg+='🔴🔴 *PARA HOY* 🔴🔴'+NL;
-  msg+='———————————————'+NL;
+  const horaTxt = /^\d{1,2}([:.]\d{2})?$/.test(horarioVal) ? horarioVal+' hs' : horarioVal;
+  var msg = (diaVal===hoyStr) ? '🔴 *PARA HOY · '+horaTxt+'*' : '📅 *'+diaTexto.toUpperCase()+' · '+horaTxt+'*';
+  msg+=NL+'———————————————'+NL;
   msg+='👤 *'+nombre+'*'+NL;
   msg+='📞 '+telefono+NL;
-  msg+='📅 *'+diaTexto+'*'+NL;
-  msg+='🕐 *'+horarioVal+'*'+NL;
   if(tipo==='envio') msg+='⏱ *Vamos a hacer lo posible por respetar tu horario · te avisamos cuando sale*'+NL;
   if(tipo==='envio'){
     msg+='📍 *Envío a domicilio*'+NL;

@@ -465,7 +465,7 @@
   .cerrado-op span { font-size:26px; }
   .cerrado-op strong { color:#FFFFFF; font-size:17px; }
   .cerrado-gracias { margin-top:22px; color:#FFFFFF; font-family:'Playfair Display',serif; font-size:18px; }
-  .cerrado-texto { font-size:16px; color:#FFFFFF; max-width:320px; line-height:1.6; }
+  .cerrado-texto { font-size:16px; color:#FFFFFF; max-width:320px; line-height:1.6; white-space:pre-line; }
 
   /* Btn envio deshabilitado */
   .entrega-btn.deshabilitado {
@@ -476,11 +476,12 @@
 <body>
 <div id="overlay-cerrado">
   <img id="cerrado-logo" class="cerrado-logo" alt="La Vizcachera del Chango Nieto">
-  <div class="cerrado-hola">¡Feliz Navidad! 🎄</div>
-  <div class="cerrado-titulo">¡Felices Fiestas!</div>
-  <div class="cerrado-texto">Les deseamos una Navidad llena de alegría y buena mesa, junto a los suyos.</div>
+  <div class="cerrado-hola" id="cerrado-hola">¡Hola! 👋</div>
+  <div class="cerrado-titulo" id="cerrado-titulo">Estamos cerrados por el momento</div>
+  <div class="cerrado-texto" id="cerrado-texto">¡Volvemos pronto!</div>
   <div class="cerrado-opciones">
-    <div class="cerrado-op"><span>🕛</span><div>Volvemos a abrir<br><strong>sábado 26 · 12:00 hs</strong></div></div>
+    <div class="cerrado-op" id="cerrado-vuelve" style="display:none"><span>📅</span><div>Volvemos a abrir<br><strong></strong></div></div>
+    <div class="cerrado-op" id="cerrado-alt" style="display:none"><span>💬</span><div>Mientras tanto<br><strong></strong></div></div>
   </div>
   <div class="cerrado-gracias">¡Gracias por elegirnos!</div>
 </div>
@@ -498,7 +499,24 @@
     </div>
   </div>
 </header>
-<script>(function(){var l=document.querySelector('.header .logo'),o=document.getElementById('cerrado-logo');if(l&&o)o.src=l.src;})();</script>
+<script>(function(){
+var l=document.querySelector('.header .logo'),o=document.getElementById('cerrado-logo');if(l&&o)o.src=l.src;
+window.pintarCartel=function(c){
+  c=c||{};
+  var esp=c.motivo==='especial';
+  var t=(c.aviso_titulo||'').trim(),m=(c.aviso_mensaje||'').trim(),v=(c.aviso_vuelve||'').trim(),a=(c.aviso_alt||'').trim();
+  if(!t&&!m){t='Estamos cerrados por el momento';m='¡Volvemos pronto!';esp=false;}
+  if(!t)t='Estamos cerrados por el momento';
+  var g=function(id){return document.getElementById(id);};
+  g('cerrado-hola').textContent=esp?'🎉':'¡Hola! 👋';
+  g('cerrado-titulo').textContent=t;
+  g('cerrado-texto').textContent=m;
+  g('cerrado-vuelve').style.display=v?'flex':'none';
+  g('cerrado-vuelve').querySelector('strong').textContent=v;
+  g('cerrado-alt').style.display=a?'flex':'none';
+  g('cerrado-alt').querySelector('strong').textContent=a;
+};
+})();</script>
 
 <!-- HERO -->
 <div class="hero">
@@ -1634,6 +1652,7 @@ function connectStock() {
       var cfg2 = snap.val() || {};
       var sitioCerrado = cfg2.sitio_cerrado === true;
       var envioActivo = cfg2.envio_activo !== false;
+      if(typeof pintarCartel === 'function') pintarCartel(cfg2);
 
       // Sitio cerrado
       var overlay = document.getElementById('overlay-cerrado');

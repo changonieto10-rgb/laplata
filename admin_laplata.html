@@ -108,6 +108,27 @@
     border-radius:10px; padding:14px 16px; margin-bottom:16px;
     text-align:center; font-size:13px; font-weight:700; color:#FFCDD2;
   }
+
+  /* Aviso de cierre */
+  .av-ayuda { font-size:12px; color:#999; line-height:1.5; margin-bottom:14px; }
+  .av-lbl { display:block; font-size:11px; font-weight:700; color:#bbb; letter-spacing:1px; text-transform:uppercase; margin:14px 0 6px; }
+  .av-lbl small { text-transform:none; letter-spacing:0; color:#777; font-weight:400; }
+  .av-campo { width:100%; padding:12px 14px; border:1.5px solid #333; border-radius:8px; background:#111; color:white; font-size:15px; font-family:'Lato',sans-serif; outline:none; }
+  .av-campo:focus { border-color:#A0221E; }
+  textarea.av-campo { resize:vertical; min-height:92px; line-height:1.4; }
+  .av-chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; }
+  .av-chip { background:#222; color:#eee; border:1px solid #3a3a3a; border-radius:20px; padding:8px 13px; font-size:13px; font-family:'Lato',sans-serif; cursor:pointer; }
+  .av-chip:active { background:#A0221E; }
+  .av-guardar { margin-top:18px; width:100%; padding:14px; background:#A0221E; color:white; border:none; border-radius:10px; font-size:15px; font-weight:700; cursor:pointer; font-family:'Lato',sans-serif; }
+  .av-prev-titulo { font-size:11px; font-weight:700; color:#A0221E; letter-spacing:2px; text-transform:uppercase; margin:20px 0 8px; }
+  .av-prev { background:#0A0A0A; border:1px solid #333; border-radius:14px; padding:22px 16px; text-align:center; }
+  .av-prev .p-logo { width:54px; height:54px; border-radius:50%; border:2px solid #A0221E; margin:0 auto 10px; display:flex; align-items:center; justify-content:center; font-size:8px; color:#888; }
+  .av-prev .p-hola { font-size:13px; color:#CFCFCF; letter-spacing:1px; margin-bottom:4px; }
+  .av-prev .p-tit { font-size:21px; color:#fff; font-family:Georgia,serif; display:inline-block; padding-bottom:7px; border-bottom:2px solid #A0221E; margin-bottom:10px; }
+  .av-prev .p-txt { font-size:14px; color:#fff; line-height:1.5; white-space:pre-line; }
+  .av-prev .p-box { margin:12px auto 0; max-width:260px; background:rgba(255,255,255,0.07); border:1px solid #333; border-radius:10px; padding:10px 12px; color:#DDD; font-size:12px; text-align:left; }
+  .av-prev .p-box strong { display:block; color:#fff; font-size:14px; margin-top:2px; }
+  .av-prev .p-gracias { margin-top:14px; color:#fff; font-family:Georgia,serif; font-size:15px; }
 </style>
 </head>
 <body>
@@ -153,6 +174,46 @@
         <span class="slider"></span>
       </label>
     </div>
+  </div>
+
+  <!-- AVISO PARA LOS CLIENTES -->
+  <div class="seccion-titulo">📢 Aviso para los clientes</div>
+  <div class="control-panel">
+    <div class="av-ayuda">Esto es lo que ven los clientes cuando apagás <strong>"Sitio abierto"</strong>. Elegí el motivo, escribí el mensaje y tocá <strong>Guardar aviso</strong>. Se puede cambiar cuando quieras, sin subir archivos.</div>
+
+    <label class="av-lbl" for="av-motivo">Motivo del cierre</label>
+    <select class="av-campo" id="av-motivo" onchange="avCambiarMotivo()">
+      <option value="especial">🎉 Cierre especial (fiestas, feriado, vacaciones)</option>
+      <option value="imprevisto">⚠️ Imprevisto (no podemos cocinar, se cortó la luz, etc.)</option>
+    </select>
+
+    <label class="av-lbl">Ejemplos <small>(tocá uno y después lo cambiás a tu gusto)</small></label>
+    <div class="av-chips" id="av-chips"></div>
+
+    <label class="av-lbl" for="av-titulo">Título</label>
+    <input class="av-campo" id="av-titulo" maxlength="60" oninput="avPreview()" placeholder="Ej: ¡Feliz Navidad!">
+
+    <label class="av-lbl" for="av-mensaje">Mensaje</label>
+    <textarea class="av-campo" id="av-mensaje" maxlength="300" oninput="avPreview()" placeholder="Lo que querés decirle a los clientes"></textarea>
+
+    <label class="av-lbl" for="av-vuelve">Volvemos a abrir <small>(opcional)</small></label>
+    <input class="av-campo" id="av-vuelve" maxlength="60" oninput="avPreview()" placeholder="Ej: sábado 26 · 19:00 hs">
+
+    <label class="av-lbl" for="av-alt">Otra forma de pedir <small>(opcional)</small></label>
+    <input class="av-campo" id="av-alt" maxlength="100" oninput="avPreview()" placeholder="Ej: Pedinos al 221 555-1234">
+
+    <div class="av-prev-titulo">👁️ Así lo ven los clientes</div>
+    <div class="av-prev" id="av-prev">
+      <div class="p-logo">LOGO</div>
+      <div class="p-hola" id="p-hola"></div>
+      <div class="p-tit" id="p-tit"></div>
+      <div class="p-txt" id="p-txt"></div>
+      <div class="p-box" id="p-vuelve" style="display:none">Volvemos a abrir<strong></strong></div>
+      <div class="p-box" id="p-alt" style="display:none">Mientras tanto<strong></strong></div>
+      <div class="p-gracias">¡Gracias por elegirnos!</div>
+    </div>
+
+    <button class="av-guardar" onclick="avGuardar()">💾 Guardar aviso</button>
   </div>
 
   <div class="seccion-titulo">Empanadas</div>
@@ -310,7 +371,7 @@ function guardarConfig() {
   const sitioAbierto = document.getElementById('sw-cerrado').checked;
   const banner = document.getElementById('banner-cerrado');
   banner.style.display = !sitioAbierto ? 'block' : 'none';
-  db.ref('config_laplata').set({
+  db.ref('config_laplata').update({
     envio_activo: envioActivo,
     sitio_cerrado: !sitioAbierto
   }).then(() => mostrarGuardado());
@@ -339,6 +400,74 @@ function logout() {
   document.getElementById('clave-input').value = '';
 }
 
+
+// ===== Aviso para los clientes (motivo del cierre) =====
+var AV_EJEMPLOS = {
+  especial: [
+    {n:'🎄 Navidad', t:'¡Feliz Navidad!', m:'Les deseamos una Navidad llena de alegría y buena mesa, junto a los suyos.'},
+    {n:'🥂 Año Nuevo', t:'¡Feliz Año Nuevo!', m:'Que este nuevo año venga lleno de salud, alegría y buena mesa. ¡Gracias por acompañarnos!'},
+    {n:'🇦🇷 Feriado', t:'Hoy es feriado', m:'Hoy descansamos en familia. ¡Los esperamos con las mejores empanadas!'},
+    {n:'🌴 Vacaciones', t:'Estamos de vacaciones', m:'Nos tomamos unos días de descanso para volver con más ganas. ¡Gracias por elegirnos!'}
+  ],
+  imprevisto: [
+    {n:'🍳 No podemos cocinar', t:'Hoy no podemos tomar pedidos', m:'Tuvimos un inconveniente y hoy no podemos cocinar. Pedimos disculpas y agradecemos la paciencia.'},
+    {n:'💡 Se cortó la luz', t:'Estamos sin luz', m:'Se cortó la luz en el local y por el momento no podemos tomar pedidos. ¡Apenas vuelva, abrimos!'},
+    {n:'📱 Se rompió el celular', t:'Estamos arreglando el celular de pedidos', m:'Tuvimos un problema con el celular donde recibimos los pedidos. ¡Lo estamos resolviendo!', a:'Pedinos al '},
+    {n:'🛠️ Problema con el sitio', t:'Estamos mejorando el sitio', m:'Por ahora no se puede pedir desde acá. ¡Ya lo estamos arreglando!'}
+  ]
+};
+var avCargado = false;
+function avEl(id){ return document.getElementById(id); }
+function avChips() {
+  var cont = avEl('av-chips'); cont.innerHTML = '';
+  AV_EJEMPLOS[avEl('av-motivo').value].forEach(function(ej){
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'av-chip'; b.textContent = ej.n;
+    b.onclick = function(){
+      avEl('av-titulo').value = ej.t; avEl('av-mensaje').value = ej.m;
+      avEl('av-vuelve').value = '';
+      avEl('av-alt').value = (ej.a !== undefined) ? ej.a : '';
+      avPreview();
+      if(ej.a !== undefined) avEl('av-alt').focus();
+    };
+    cont.appendChild(b);
+  });
+}
+function avCambiarMotivo(){ avChips(); avPreview(); }
+function avPreview() {
+  var esp = avEl('av-motivo').value === 'especial';
+  var t = avEl('av-titulo').value.trim(), m = avEl('av-mensaje').value.trim();
+  var v = avEl('av-vuelve').value.trim(), a = avEl('av-alt').value.trim();
+  if(!t && !m){ t = 'Estamos cerrados por el momento'; m = '¡Volvemos pronto!'; esp = false; }
+  if(!t) t = 'Estamos cerrados por el momento';
+  avEl('p-hola').textContent = esp ? '🎉' : '¡Hola! 👋';
+  avEl('p-tit').textContent = t;
+  avEl('p-txt').textContent = m;
+  avEl('p-vuelve').style.display = v ? 'block' : 'none';
+  avEl('p-vuelve').querySelector('strong').textContent = v;
+  avEl('p-alt').style.display = a ? 'block' : 'none';
+  avEl('p-alt').querySelector('strong').textContent = a;
+}
+function avGuardar() {
+  db.ref('config_laplata').update({
+    motivo: avEl('av-motivo').value,
+    aviso_titulo: avEl('av-titulo').value.trim(),
+    aviso_mensaje: avEl('av-mensaje').value.trim(),
+    aviso_vuelve: avEl('av-vuelve').value.trim(),
+    aviso_alt: avEl('av-alt').value.trim()
+  }).then(function(){ mostrarGuardado(); });
+}
+function avCargar(cfg) {
+  if(avCargado) return;
+  avCargado = true;
+  avEl('av-motivo').value = (cfg.motivo === 'imprevisto') ? 'imprevisto' : 'especial';
+  avEl('av-titulo').value = cfg.aviso_titulo || '';
+  avEl('av-mensaje').value = cfg.aviso_mensaje || '';
+  avEl('av-vuelve').value = cfg.aviso_vuelve || '';
+  avEl('av-alt').value = cfg.aviso_alt || '';
+  avChips(); avPreview();
+}
+
 function cargarPanel() {
   cargarPrecios();
   db.ref('config_laplata').on('value', snap => {
@@ -348,6 +477,7 @@ function cargarPanel() {
     document.getElementById('sw-envio').checked = envioActivo;
     document.getElementById('sw-cerrado').checked = !sitioCerrado;
     document.getElementById('banner-cerrado').style.display = sitioCerrado ? 'block' : 'none';
+    avCargar(configActual);
   });
 
   cargarStock();

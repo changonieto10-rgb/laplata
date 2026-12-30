@@ -1070,6 +1070,66 @@ function renderPagos() {
 }
 
 // ===== HORARIO LA PLATA =====
+// ===== DÍAS ESPECIALES (valen todos los años) =====
+// 24/12 y 31/12: abrimos solo al mediodía (12 a 14 hs), solo retiro, sin horarios de noche
+// 25/12 y 01/01: cerrado
+function diaEspecial(valor) {
+  if(!valor) return null;
+  const f = new Date(valor+'T12:00:00');
+  const mes = f.getMonth()+1, dia = f.getDate();
+  if((mes === 12 && dia === 25) || (mes === 1 && dia === 1)) return 'cerrado';
+  if(mes === 12 && (dia === 24 || dia === 31)) return 'mediodia';
+  return null;
+}
+function textoDiaEspecial(valor) {
+  const f = new Date(valor+'T12:00:00');
+  const mes = f.getMonth()+1, dia = f.getDate();
+  if(mes === 12 && dia === 25) return '🎄 ¡Feliz Navidad! Ese día estamos cerrados. Elegí otro día, ¡te esperamos!';
+  if(mes === 1 && dia === 1) return '🥂 ¡Feliz Año Nuevo! Ese día estamos cerrados. Elegí otro día, ¡te esperamos!';
+  if(mes === 12 && dia === 24) return '🎄 El 24 abrimos solo de 12 a 14 hs, solo para retiro en el local.';
+  return '🥂 El 31 abrimos solo de 12 a 14 hs, solo para retiro en el local.';
+}
+function validarDia() {
+  validarDiaBase();
+  const d = document.getElementById('pedido-dia'), a = document.getElementById('dia-aviso');
+  if(!d || !a) return;
+  if(d.value && diaEspecial(d.value)) {
+    a.textContent = textoDiaEspecial(d.value);
+    a.style.display = 'block';
+    a.dataset.esp = '1';
+  } else if(a.dataset.esp) {
+    a.textContent = '';
+    a.style.display = 'none';
+    delete a.dataset.esp;
+  }
+}
+function generarHorariosGorina(intervalo) {
+  const d = document.getElementById('pedido-dia');
+  const esp = (d && d.value) ? diaEspecial(d.value) : null;
+  if(!esp) return generarHorariosBase(intervalo);
+  const sel = document.getElementById('horario-select');
+  sel.innerHTML = '';
+  function add(txt, val, dis) {
+    const op = document.createElement('option');
+    op.textContent = txt; op.value = val;
+    if(dis) op.disabled = true;
+    sel.appendChild(op);
+  }
+  if(esp === 'cerrado') { add('Cerrado ese día', '', true); return; }
+  if(typeof tipo !== 'undefined' && tipo === 'envio') { add('Sin envío ese día', '', true); return; }
+  const ahora = horaActualAR();
+  const hoyStr = ahora.getFullYear()+'-'+String(ahora.getMonth()+1).padStart(2,'0')+'-'+String(ahora.getDate()).padStart(2,'0');
+  const esHoy = d.value === hoyStr;
+  const ahoraMin = ahora.getHours()*60 + ahora.getMinutes();
+  let n = 0;
+  for(let min = 12*60; min <= 14*60; min += 15) {
+    if(esHoy && min < ahoraMin) continue;
+    const hStr = String(Math.floor(min/60)).padStart(2,'0')+':'+String(min%60).padStart(2,'0');
+    add(hStr+' hs', hStr, false); n++;
+  }
+  if(n === 0) add('Ya no hay horarios para hoy', '', true);
+}
+
 function esFechaPatria(valor) {
   if(!valor) return false;
   const f = new Date(valor+'T12:00:00');
@@ -1084,6 +1144,12 @@ function actualizarBtnEnvio() {
   const diaEl = document.getElementById('pedido-dia');
   const btnEnvio = document.getElementById('btn-envio');
   if(!btnEnvio) return;
+  if(diaEl && diaEl.value && diaEspecial(diaEl.value)) {
+    btnEnvio.style.opacity = '0.35';
+    btnEnvio.style.pointerEvents = 'none';
+    if(typeof tipo !== 'undefined' && tipo === 'envio') setTipo('retiro');
+    return;
+  }
   if(diaEl && diaEl.value) {
     // Bloquear envío si el horario elegido es de mediodía (antes de las 19:00) — todos los días, no solo feriados
     const horarioEl = document.getElementById('horario-texto');
@@ -1114,7 +1180,7 @@ function actualizarBtnEnvio() {
   }
 }
 
-function generarHorariosGorina(intervalo) {
+function generarHorariosBase(intervalo) {
   const sel = document.getElementById('horario-select');
   if(!sel) return;
   sel.innerHTML = '';
@@ -1271,7 +1337,7 @@ function setPago(p,el) {
   }
 }
 
-function validarDia() {
+function validarDiaBase() {
   const aviso=document.getElementById('dia-aviso');
   if(aviso) aviso.style.display='none';
   actualizarBtnEnvio();
@@ -1379,6 +1445,29 @@ function enviar() {
   const horarioVal=(document.getElementById('horario-texto').value||'').trim();
   if(!diaVal){alert('Por favor elegí el día del pedido.');return;}
   if(!horarioVal){alert('Por favor indicá el horario deseado.');return;}
+  { const _e = diaEspecial(diaVal);
+    if(_e === 'cerrado') { alert(textoDiaEspecial(diaVal)); return; }
+    if(_e === 'mediodia') {
+      if(tipo === 'envio') { alert('Ese día no hay envío a domicilio. Podés retirar por el local de 12 a 14 hs. ¡Gracias!'); return; }
+      let _ok = false;
+      const _mm = /^(\d{1,2}):(\d{2})/.exec(horarioVal);
+      if(_mm) { const _t = parseInt(_mm[1])*60 + parseInt(_mm[2]); _ok = _t >= 720 && _t <= 840; }
+      else if(horarioVal === 'Lo antes posible') {
+        const _a = horaActualAR();
+        const _hs = _a.getFullYear()+'-'+String(_a.getMonth()+1).padStart(2,'0')+'-'+String(_a.getDate()).padStart(2,'0');
+        _ok = diaVal === _hs && (_a.getHours()*60 + _a.getMinutes()) <= 840;
+      }
+      if(!_ok) { alert('Ese día abrimos solo de 12 a 14 hs. Elegí un horario de retiro dentro de ese rango. ¡Gracias!'); return; }
+    }
+  }
+  // 25 de mayo y 9 de julio: al mediodía solo retiro (el envío es solo de noche)
+  if(tipo==='envio' && esFechaPatria(diaVal)){
+    let _med = false;
+    const _pm = /^(\d{1,2}):(\d{2})/.exec(horarioVal);
+    if(_pm) _med = parseInt(_pm[1]) < 19;
+    else if(horarioVal === 'Lo antes posible'){ const _x = horaActualAR(); _med = _x.getHours() < 19; }
+    if(_med){ alert('Al mediodía de esa fecha solo hay retiro en el local. El envío a domicilio es de noche, a partir de las 19:30 hs. ¡Gracias!'); return; }
+  }
   if(!pagoElegido){alert('Por favor elegí un medio de pago.');return;}
 
   if(pagoElegido==='efectivo'){

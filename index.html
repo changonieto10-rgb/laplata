@@ -518,6 +518,36 @@ window.pintarCartel=function(c){
 };
 })();</script>
 
+<script>(function(){
+function arNow(){return new Date(new Date().toLocaleString('en-US',{timeZone:'America/Argentina/Buenos_Aires'}));}
+// Cierre automático (se repite todos los años): 25/12 y 1/1 todo el día; 24/12 y 31/12 desde las 14:00
+window.cierreAuto=function(){
+  var a=arNow(),m=a.getMonth()+1,d=a.getDate(),h=a.getHours();
+  if(m===12&&d===25)return {hola:'🎄',titulo:'¡Feliz Navidad!',texto:'Hoy estamos cerrados para pasarla en familia.\nQue la pasen hermoso. ¡Te esperamos pronto!'};
+  if(m===1&&d===1)return {hola:'🥂',titulo:'¡Feliz Año Nuevo!',texto:'Hoy estamos cerrados.\nQue este año venga lleno de cosas lindas. ¡Te esperamos pronto!'};
+  if(m===12&&d===24&&h>=14)return {hola:'🎄',titulo:'¡Feliz Nochebuena!',texto:'Hoy atendimos hasta las 14 hs.\nQue pasen una noche hermosa en familia. ¡Te esperamos pronto!'};
+  if(m===12&&d===31&&h>=14)return {hola:'🥂',titulo:'¡Feliz fin de año!',texto:'Hoy atendimos hasta las 14 hs.\nQue tengan un brindis hermoso. ¡Te esperamos en el nuevo año!'};
+  return null;
+};
+window.aplicarCartel=function(){
+  var ov=document.getElementById('overlay-cerrado');if(!ov)return;
+  var g=function(id){return document.getElementById(id);};
+  if(window.__manual){if(window.pintarCartel)window.pintarCartel(window.__cfgC||{});ov.classList.add('activo');return;}
+  var x=window.cierreAuto();
+  if(x){
+    g('cerrado-hola').textContent=x.hola;g('cerrado-titulo').textContent=x.titulo;g('cerrado-texto').textContent=x.texto;
+    g('cerrado-vuelve').style.display='none';g('cerrado-alt').style.display='none';
+    ov.classList.add('activo');
+  } else {
+    if(window.pintarCartel)window.pintarCartel(window.__cfgC||{});
+    ov.classList.remove('activo');
+  }
+};
+setInterval(function(){window.aplicarCartel();},15000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)window.aplicarCartel();});
+window.addEventListener('load',function(){window.aplicarCartel();});
+})();</script>
+
 <!-- HERO -->
 <div class="hero">
   <div class="hero-eyebrow">Sucursal</div>
@@ -1749,6 +1779,8 @@ function connectStock() {
         if(sitioCerrado) overlay.classList.add('activo');
         else overlay.classList.remove('activo');
       }
+      window.__cfgC = cfg2; window.__manual = sitioCerrado;
+      if(typeof aplicarCartel === 'function') aplicarCartel();
 
       // Envío
       var btnEnvio = document.getElementById('btn-envio');
